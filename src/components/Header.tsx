@@ -1,10 +1,22 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from './AuthContext';
 
 export default function Header() {
   const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+      setQuery('');
+    }
+  };
 
   return (
     <header className="header">
@@ -13,6 +25,15 @@ export default function Header() {
           <span className="logo-icon">&#9670;</span>
           <span className="logo-text">Idea Hunt</span>
         </Link>
+        <form onSubmit={handleSearch} className="header-search">
+          <input
+            type="text"
+            placeholder="Search ideas..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="header-search-input"
+          />
+        </form>
         <div className="header-right">
           {!loading &&
             (user ? (

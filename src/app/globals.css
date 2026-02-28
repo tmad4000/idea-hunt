@@ -937,6 +937,60 @@ a:hover {
   font-size: 0.93rem;
 }
 
+/* ============= HEADER SEARCH ============= */
+
+.header-search {
+  flex: 1;
+  max-width: 320px;
+  margin: 0 1.5rem;
+}
+
+.header-search-input {
+  width: 100%;
+  padding: 0.4rem 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.header-search-input:focus {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.header-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ============= SEARCH PAGE ============= */
+
+.search-page {
+  max-width: 100%;
+}
+
+.search-form-page {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.search-input-large {
+  flex: 1;
+}
+
+.search-meta {
+  font-size: 0.87rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
 /* ============= RESPONSIVE ============= */
 
 @media (max-width: 600px) {
@@ -964,5 +1018,9 @@ a:hover {
 
   .profile-stats {
     justify-content: center;
+  }
+
+  .header-search {
+    display: none;
   }
 }

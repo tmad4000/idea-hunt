@@ -4,8 +4,20 @@ import Header from '@/components/Header';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://ideahunt.globalbr.ai'),
   title: 'Idea Hunt — Ideas that change the world',
   description: 'Discover, share, and develop ideas worth building.',
+  openGraph: {
+    title: 'Idea Hunt — Ideas that change the world',
+    description: 'Discover, share, and develop ideas worth building. A community for world-changing ideas with provenance tracking.',
+    siteName: 'Idea Hunt',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Idea Hunt',
+    description: 'Discover, share, and develop ideas worth building.',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
