@@ -9,7 +9,7 @@ export async function GET() {
   }
 
   const db = getDb();
-  const user = db
+  const user = await db
     .prepare('SELECT id, username, email, bio, created_at FROM users WHERE id = ?')
     .get(session.userId);
 

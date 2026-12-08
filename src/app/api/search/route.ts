@@ -20,18 +20,18 @@ export async function GET(req: NextRequest) {
   }
   queryParams.push(pattern, pattern, pattern);
 
-  const ideas = db
+  const ideas = await db
     .prepare(
       `
     SELECT
-      i.id, i.title, i.description, i.tags, i.created_at,
-      u.id as author_id, u.username as author_username,
+      i.id, i.title, i.description, i.tags, i.created_at, i.is_anonymous,
+      u.id as author_id, CASE WHEN i.is_anonymous = 1 THEN 'anonymous' ELSE COALESCE(u.username, 'anonymous') END as author_username,
       COUNT(DISTINCT v.id) as vote_count,
       COUNT(DISTINCT c.id) as comment_count,
       COUNT(DISTINCT impl.id) as implementation_count
       ${session ? `, MAX(CASE WHEN uv.user_id = ? THEN 1 ELSE 0 END) as user_voted` : ', 0 as user_voted'}
     FROM ideas i
-    JOIN users u ON i.author_id = u.id
+    LEFT JOIN users u ON i.author_id = u.id
     LEFT JOIN votes v ON v.idea_id = i.id
     LEFT JOIN comments c ON c.idea_id = i.id
     LEFT JOIN implementations impl ON impl.idea_id = i.id

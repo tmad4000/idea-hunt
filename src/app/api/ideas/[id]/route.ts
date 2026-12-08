@@ -16,16 +16,16 @@ export async function GET(
   }
   queryParams.push(id);
 
-  const idea = db
+  const idea = await db
     .prepare(
       `
     SELECT
-      i.id, i.title, i.description, i.tags, i.created_at, i.updated_at,
-      u.id as author_id, u.username as author_username,
+      i.id, i.title, i.description, i.tags, i.created_at, i.updated_at, i.is_anonymous,
+      u.id as author_id, CASE WHEN i.is_anonymous = 1 THEN 'anonymous' ELSE COALESCE(u.username, 'anonymous') END as author_username,
       COUNT(DISTINCT v.id) as vote_count
       ${session ? `, MAX(CASE WHEN uv.user_id = ? THEN 1 ELSE 0 END) as user_voted` : ', 0 as user_voted'}
     FROM ideas i
-    JOIN users u ON i.author_id = u.id
+    LEFT JOIN users u ON i.author_id = u.id
     LEFT JOIN votes v ON v.idea_id = i.id
     ${session ? 'LEFT JOIN votes uv ON uv.idea_id = i.id AND uv.user_id = ?' : ''}
     WHERE i.id = ?
@@ -38,7 +38,7 @@ export async function GET(
     return NextResponse.json({ error: 'Idea not found' }, { status: 404 });
   }
 
-  const comments = db
+  const comments = await db
     .prepare(
       `
     SELECT c.id, c.content, c.parent_id, c.created_at,
@@ -51,7 +51,7 @@ export async function GET(
     )
     .all(id);
 
-  const implementations = db
+  const implementations = await db
     .prepare(
       `
     SELECT impl.id, impl.url, impl.description, impl.created_at,
