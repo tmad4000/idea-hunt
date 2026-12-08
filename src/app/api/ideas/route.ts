@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   }
 
   const orderBy =
-    sort === 'recent' ? 'i.created_at DESC' : 'vote_count DESC, i.created_at DESC';
+    sort === 'recent' ? 'i.created_at DESC, i.id ASC' : 'vote_count DESC, i.created_at DESC, i.id ASC';
 
   const queryParams: (string | number)[] = [];
   if (session) {
@@ -31,18 +31,18 @@ export async function GET(req: NextRequest) {
   }
   queryParams.push(limit, offset);
 
-  const ideas = db
+  const ideas = await db
     .prepare(
       `
     SELECT
-      i.id, i.title, i.description, i.tags, i.created_at, i.updated_at,
-      u.id as author_id, u.username as author_username,
+      i.id, i.title, i.description, i.tags, i.created_at, i.updated_at, i.is_anonymous,
+      u.id as author_id, CASE WHEN i.is_anonymous = 1 THEN 'anonymous' ELSE COALESCE(u.username, 'anonymous') END as author_username,
       COUNT(DISTINCT v.id) as vote_count,
       COUNT(DISTINCT c.id) as comment_count,
       COUNT(DISTINCT impl.id) as implementation_count
       ${session ? `, MAX(CASE WHEN uv.user_id = ? THEN 1 ELSE 0 END) as user_voted` : ', 0 as user_voted'}
     FROM ideas i
-    JOIN users u ON i.author_id = u.id
+    LEFT JOIN users u ON i.author_id = u.id
     LEFT JOIN votes v ON v.idea_id = i.id
     LEFT JOIN comments c ON c.idea_id = i.id
     LEFT JOIN implementations impl ON impl.idea_id = i.id
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
     )
     .all(...queryParams) as Array<Record<string, unknown>>;
 
-  const total = db
+  const total = await db
     .prepare(`SELECT COUNT(*) as count FROM ideas i WHERE 1=1 ${dateFilter}`)
     .get() as { count: number };
 
@@ -73,12 +73,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getCurrentUser();
-  if (!session) {
-    return NextResponse.json({ error: 'Login required' }, { status: 401 });
-  }
 
   try {
-    const { title, description, tags } = await req.json();
+    const { title, description, tags, anonymous } = await req.json();
 
     if (!title?.trim() || !description?.trim()) {
       return NextResponse.json(
@@ -94,9 +91,11 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const result = db
-      .prepare('INSERT INTO ideas (title, description, tags, author_id) VALUES (?, ?, ?, ?)')
-      .run(title.trim(), description.trim(), JSON.stringify(tags || []), session.userId);
+    const isAnon = anonymous || !session;
+    const authorId = isAnon ? null : session!.userId;
+    const result = await db
+      .prepare('INSERT INTO ideas (title, description, tags, author_id, is_anonymous) VALUES (?, ?, ?, ?, ?)')
+      .run(title.trim(), description.trim(), JSON.stringify(tags || []), authorId, isAnon ? 1 : 0);
 
     return NextResponse.json({ id: result.lastInsertRowid }, { status: 201 });
   } catch (err) {

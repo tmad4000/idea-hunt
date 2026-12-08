@@ -1,11 +1,17 @@
 import Database from 'better-sqlite3';
+import { pgStatement } from './pg';
 import path from 'path';
 import fs from 'fs';
 
 const DB_PATH = path.join(process.cwd(), 'data', 'ideahunt.db');
 let _db: Database.Database | null = null;
 
-export default function getDb(): Database.Database {
+export default function getDb() {
+  if (process.env.IDEA_HUNT_STORE === 'postgres') return {prepare: pgStatement};
+  return sqlite();
+}
+
+function sqlite(): Database.Database {
   if (_db) return _db;
 
   const dir = path.dirname(DB_PATH);
@@ -32,7 +38,8 @@ export default function getDb(): Database.Database {
       title TEXT NOT NULL,
       description TEXT NOT NULL,
       tags TEXT DEFAULT '[]',
-      author_id INTEGER NOT NULL REFERENCES users(id),
+      author_id INTEGER REFERENCES users(id),
+      is_anonymous INTEGER DEFAULT 0,
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     );

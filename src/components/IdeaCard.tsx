@@ -109,7 +109,11 @@ export default function IdeaCard({ idea, rank }: IdeaCardProps) {
             </div>
           )}
           <div className="idea-info">
-            <span className="idea-author">@{idea.author_username}</span>
+            {idea.author_username === 'anonymous' ? (
+              <span className="idea-author">anonymous</span>
+            ) : (
+              <Link href={`/profile/${idea.author_username}`} className="idea-author-link" onClick={(e) => e.stopPropagation()}>@{idea.author_username}</Link>
+            )}
             <span className="idea-sep">&middot;</span>
             <span className="idea-time">{timeAgo}</span>
             {idea.comment_count > 0 && (

@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const db = getDb();
 
-  const idea = db
+  const idea = await db
     .prepare(
       `
     SELECT i.title, i.description, u.username as author_username,
