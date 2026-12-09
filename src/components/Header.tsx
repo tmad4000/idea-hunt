@@ -55,12 +55,12 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Link href="/login" className="header-link">
+                <a href="/login" className="header-link">
                   Sign in
-                </Link>
-                <Link href="/register" className="btn btn-accent btn-sm">
+                </a>
+                <a href="/register" className="btn btn-accent btn-sm">
                   Join
-                </Link>
+                </a>
               </>
             ))}
         </div>
