@@ -1,0 +1,22 @@
+name: SSO source checks
+on:
+  push:
+    branches: [ci/73y-sso-8125ceb994-gcp]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: [self-hosted, linux, gcp]
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 8125ceb994749495621165cea8ebee463b4c9801
+      - name: Verify the application source
+        run: test "$(git rev-parse HEAD)" = "8125ceb994749495621165cea8ebee463b4c9801"
+      - run: node --version
+      - run: npm ci
+      - run: npm run build
