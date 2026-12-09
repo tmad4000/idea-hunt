@@ -23,23 +23,25 @@ export function provider() {
     oidc.ClientSecretBasic(process.env.IDEAFLOW_CLIENT_SECRET!), {timeout: 10, execute:[oidc.enableNonRepudiationChecks]})
     .catch(e=>{config=undefined;throw e;});
 }
-export async function startLogin() {
+export async function startLogin(prompt?:'none'|'select_account',next='/') {
   const cfg = await provider(), verifier = oidc.randomPKCECodeVerifier(), state = oidc.randomState(), nonce = oidc.randomNonce();
   const location = oidc.buildAuthorizationUrl(cfg, {redirect_uri:callback, scope:'openid email profile',response_type:'code',
-    state,nonce,code_challenge:await oidc.calculatePKCECodeChallenge(verifier),code_challenge_method:'S256'});
-  const pending = await new SignJWT({verifier,state,nonce}).setProtectedHeader({alg:'HS256'})
+    state,nonce,...(prompt?{prompt}:{}),code_challenge:await oidc.calculatePKCECodeChallenge(verifier),code_challenge_method:'S256'});
+  const pending = await new SignJWT({verifier,state,nonce,silent:prompt==='none',next}).setProtectedHeader({alg:'HS256'})
     .setIssuer(origin).setAudience(callback).setExpirationTime('5m').sign(key());
   return {location,pending};
 }
 export async function completeLogin(url: URL, cookie: string) {
   const {payload} = await jwtVerify(cookie,key(),{algorithms:['HS256'],issuer:origin,audience:callback});
   if(typeof payload.verifier!=='string'||typeof payload.state!=='string'||typeof payload.nonce!=='string')throw Error('invalid transaction');
+  const next=typeof payload.next==='string'?payload.next:'/';
+  if(payload.silent && url.searchParams.get('state')===payload.state && ['login_required','interaction_required','consent_required','account_selection_required'].includes(url.searchParams.get('error')||''))return {guest:true as const,next};
   const token=await oidc.authorizationCodeGrant(await provider(),url,{pkceCodeVerifier:payload.verifier,expectedState:payload.state,
     expectedNonce:payload.nonce,idTokenExpected:true});
   const claims=token.claims();
   if(!claims || claims.iss!==issuer || !claims.sub || !claims.email_verified || typeof claims.email!=='string')throw Error('verified account required');
   const sub=claims.sub,email=claims.email;
-  return transaction(async c=>{
+  const user=await transaction(async c=>{
     await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[issuer+' '+sub]);
     const current=await c.query('SELECT u.id,u.username FROM staging_subjects s JOIN users u ON u.id=s.user_id WHERE s.issuer=$1 AND s.subject=$2',[issuer,sub]);
     if(current.rowCount)return current.rows[0] as {id:number;username:string};
@@ -50,4 +52,5 @@ export async function completeLogin(url: URL, cookie: string) {
     await c.query('INSERT INTO staging_subjects VALUES($1,$2,$3)',[issuer,sub,user.rows[0].id]);
     return user.rows[0] as {id:number;username:string};
   });
+  return {guest:false as const,next,user,receipt:token.ideaflow_session_receipt,hint:token.id_token};
 }

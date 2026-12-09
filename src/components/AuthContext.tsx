@@ -14,7 +14,8 @@ interface AuthContextType {
   loading: boolean;
   login: (login: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
+  hosted:boolean;
+  logout: (localOnly?:boolean) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -24,11 +25,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [hosted,setHosted]=useState(false);
+  const [marker,setMarker]=useState('');
   const refreshUser = useCallback(async () => {
     try {
       const res = await fetch('/api/auth/me');
       const data = await res.json();
-      setUser(data.user);
+      setUser(data.user);setMarker(data.logoutMarker||'');setHosted(Boolean(data.hosted));
+      if(!data.user && data.autoSignIn && window.top===window.self)
+        location.replace('/api/auth/ideaflow/start?silent=1&next='+encodeURIComponent(location.pathname+location.search+location.hash));
     } catch {
       setUser(null);
     } finally {
@@ -62,13 +67,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data.user);
   };
 
-  const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+  const logout = async (localOnly=false) => {
+    const res=await fetch('/api/auth/logout'+(localOnly?'?scope=local':''),{method:'POST',headers:{'x-idea-hunt-session':marker}});
+    if(!res.ok)throw Error('Refresh and try signing out again.');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, hosted, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

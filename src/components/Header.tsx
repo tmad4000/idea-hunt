@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from './AuthContext';
 
 export default function Header() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, hosted, logout } = useAuth();
   const router = useRouter();
   const [query, setQuery] = useState('');
 
+  const [logoutError,setLogoutError]=useState('');
+  async function signOut(local=false){try{await logout(local)}catch{setLogoutError('Refresh and try signing out again.')}}
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim()) {
@@ -44,9 +46,12 @@ export default function Header() {
                 <Link href={`/profile/${user.username}`} className="header-user">
                   @{user.username}
                 </Link>
-                <button onClick={logout} className="header-link">
+                 {hosted && <a className="header-link" href="/api/auth/ideaflow/start?prompt=select_account">Switch account</a>}
+                <button onClick={()=>signOut()} className="header-link">
                   Sign out
                 </button>
+                {hosted && <button onClick={()=>signOut(true)} className="header-link">Sign out of just Idea Hunt</button>}
+                {logoutError && <span role="alert">{logoutError}</span>}
               </>
             ) : (
               <>
