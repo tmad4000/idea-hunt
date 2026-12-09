@@ -17,6 +17,9 @@ jobs:
           ref: 8125ceb994749495621165cea8ebee463b4c9801
       - name: Verify the application source
         run: test "$(git rev-parse HEAD)" = "8125ceb994749495621165cea8ebee463b4c9801"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.18.0'
       - run: node --version
       - run: npm ci
       - run: npm run build
