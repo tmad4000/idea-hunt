@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       setUser(data.user);setMarker(data.logoutMarker||'');setHosted(Boolean(data.hosted));
       if (data.user) {
-        sessionStorage.removeItem(silentReturnKey);
+        try { sessionStorage.removeItem(silentReturnKey); } catch { /* Storage is optional for a member. */ }
       } else if (data.autoSignIn && !checkedThisPage && window.top === window.self) {
         checkedThisPage = true;
         if (sessionStorage.getItem(silentReturnKey)) {
