@@ -17,6 +17,6 @@ export async function POST(req:NextRequest) {
   }
   const response = NextResponse.json({ ok: true });
   response.cookies.set({ ...COOKIE_OPTIONS, value: '', maxAge: 0 });
-  if(stagingEnabled())response.cookies.set({...COOKIE_OPTIONS,name:'ih_sso_hold',value:'1',maxAge:local?86400:30});
+  if(stagingEnabled())response.cookies.set({...COOKIE_OPTIONS,name:'ih_sso_hold',value:'1',maxAge:local?86400:0});
   return response;
 }

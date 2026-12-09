@@ -21,6 +21,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+let checkedThisPage = false;
+const silentReturnKey = "ih_silent_return";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,8 +35,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/auth/me');
       const data = await res.json();
       setUser(data.user);setMarker(data.logoutMarker||'');setHosted(Boolean(data.hosted));
-      if(!data.user && data.autoSignIn && window.top===window.self)
-        location.replace('/api/auth/ideaflow/start?silent=1&next='+encodeURIComponent(location.pathname+location.search+location.hash));
+      if (data.user) {
+        sessionStorage.removeItem(silentReturnKey);
+      } else if (data.autoSignIn && !checkedThisPage && window.top === window.self) {
+        checkedThisPage = true;
+        if (sessionStorage.getItem(silentReturnKey)) {
+          sessionStorage.removeItem(silentReturnKey);
+        } else {
+          sessionStorage.setItem(silentReturnKey, '1');
+          const next = location.pathname + location.search + location.hash;
+          location.replace('/api/auth/ideaflow/start?silent=1&next=' + encodeURIComponent(next));
+        }
+      }
     } catch {
       setUser(null);
     } finally {

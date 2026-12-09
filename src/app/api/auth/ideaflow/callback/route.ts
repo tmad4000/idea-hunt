@@ -10,9 +10,7 @@ export async function GET(req:NextRequest) {
     if(!cookie)throw Error('missing transaction');
     const flow=await completeLogin(new URL(callback+req.nextUrl.search),cookie);
     response=NextResponse.redirect(new URL(flow.next,origin),303);
-    if(flow.guest){
-      response.cookies.set({...COOKIE_OPTIONS,name:'ih_sso_hold',value:'1',maxAge:30});
-    }else{
+    if(!flow.guest){
       if(!opaque(flow.receipt) && process.env.IDEAFLOW_REQUIRE_SESSION_STATUS==='1')throw Error('Identity receipt required');
       const value=opaque(flow.receipt) && flow.hint ? await bind(flow.user.id,flow.receipt,flow.hint) : await createToken(flow.user.id,flow.user.username);
       const prior=req.cookies.get(COOKIE_OPTIONS.name)?.value;if(opaque(prior))await forget(prior);
