@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
+import {active,binding,forget,opaque} from './browser-session';
 import { cookies } from 'next/headers';
 
 const JWT_SECRET = new TextEncoder().encode(
@@ -27,6 +28,15 @@ export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return null;
+  if (process.env.IDEA_HUNT_STAGING_ID === '1') {
+    if (opaque(token)) {
+      const current=await binding(token);
+      if(!current)return null;
+      if(await active(current.receipt))return {userId:current.userId,username:current.username};
+      await forget(token);return null;
+    }
+    if(process.env.IDEAFLOW_REQUIRE_SESSION_STATUS==='1')return null;
+  }
   return verifyToken(token);
 }
 

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -58,7 +57,7 @@ export default function LoginPage() {
           </button>
         </form>
         <p className="auth-footer">
-          Don&apos;t have an account? <Link href="/register">Sign up</Link>
+          Don&apos;t have an account? <a href="/register">Sign up</a>
         </p>
       </div>
     </main>

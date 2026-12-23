@@ -57,3 +57,8 @@ CREATE TABLE IF NOT EXISTS staging_subjects (
  issuer text NOT NULL, subject text NOT NULL, user_id integer NOT NULL UNIQUE REFERENCES users(id),
  PRIMARY KEY(issuer,subject)
 );
+
+CREATE TABLE IF NOT EXISTS ideahunt.browser_sessions (
+ hash text PRIMARY KEY, user_id integer NOT NULL REFERENCES ideahunt.users(id),
+ binding text NOT NULL, expires_at timestamptz NOT NULL
+);
