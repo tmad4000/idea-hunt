@@ -320,7 +320,7 @@ export default function IdeaDetail({ id }: { id: string }) {
             </form>
           ) : (
             <p className="login-prompt">
-              <Link href="/login">Sign in</Link> to join the discussion.
+              <a href="/login">Sign in</a> to join the discussion.
             </p>
           )}
 

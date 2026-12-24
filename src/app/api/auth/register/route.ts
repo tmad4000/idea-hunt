@@ -4,6 +4,7 @@ import getDb from '@/lib/db';
 import { createToken, COOKIE_OPTIONS } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
+  if (process.env.IDEA_HUNT_STAGING_ID === '1') return NextResponse.json({error:'Use staging Ideaflow sign-in'}, {status:403});
   try {
     const { username, email, password } = await req.json();
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const existing = db
+    const existing = await db
       .prepare('SELECT id FROM users WHERE username = ? OR email = ?')
       .get(username, email);
     if (existing) {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
     }
 
     const hash = await bcrypt.hash(password, 12);
-    const result = db
+    const result = await db
       .prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)')
       .run(username, email, hash);
 

@@ -4,6 +4,7 @@ import getDb from '@/lib/db';
 import { createToken, COOKIE_OPTIONS } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
+  if (process.env.IDEA_HUNT_STAGING_ID === '1') return NextResponse.json({error:'Use staging Ideaflow sign-in'}, {status:403});
   try {
     const { login, password } = await req.json();
 
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const user = db
+    const user = await db
       .prepare('SELECT id, username, email, password_hash FROM users WHERE username = ? OR email = ?')
       .get(login, login) as { id: number; username: string; email: string; password_hash: string } | undefined;
 

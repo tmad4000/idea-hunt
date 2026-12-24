@@ -20,12 +20,12 @@ export async function POST(
 
   const db = getDb();
 
-  const idea = db.prepare('SELECT id FROM ideas WHERE id = ?').get(id);
+  const idea = await db.prepare('SELECT id FROM ideas WHERE id = ?').get(id);
   if (!idea) {
     return NextResponse.json({ error: 'Idea not found' }, { status: 404 });
   }
 
-  const result = db
+  const result = await db
     .prepare(
       'INSERT INTO comments (idea_id, author_id, parent_id, content) VALUES (?, ?, ?, ?)',
     )

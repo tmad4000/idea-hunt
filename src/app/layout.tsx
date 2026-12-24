@@ -35,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <Header />
           {children}
+        <footer style={{ textAlign: 'center', padding: '1rem', fontSize: '0.75rem' }}>Idea Hunt v0.1.1</footer>
         </AuthProvider>
       </body>
     </html>

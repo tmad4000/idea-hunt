@@ -12,8 +12,10 @@ export default function SubmitPage() {
   const [description, setDescription] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
   const addTag = () => {
     const tag = tagInput.trim().toLowerCase();
@@ -27,17 +29,15 @@ export default function SubmitPage() {
     setTags(tags.filter((t) => t !== tag));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitting) return;
-
+  const submitIdea = async (asAnonymous: boolean) => {
     setError('');
     setSubmitting(true);
+    setShowAuthPrompt(false);
     try {
       const res = await fetch('/api/ideas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, tags }),
+        body: JSON.stringify({ title, description, tags, anonymous: asAnonymous }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -48,19 +48,17 @@ export default function SubmitPage() {
     }
   };
 
-  if (!loading && !user) {
-    return (
-      <main className="main">
-        <div className="auth-prompt">
-          <h1>Sign in to share your idea</h1>
-          <p>Join the community of world-changers.</p>
-          <Link href="/login" className="btn btn-accent">
-            Sign in
-          </Link>
-        </div>
-      </main>
-    );
-  }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    if (!user && !loading) {
+      setShowAuthPrompt(true);
+      return;
+    }
+
+    await submitIdea(anonymous);
+  };
 
   return (
     <main className="main">
@@ -126,10 +124,48 @@ export default function SubmitPage() {
             )}
           </div>
 
+          {user && (
+            <div className="form-group">
+              <label className="anon-toggle">
+                <input
+                  type="checkbox"
+                  checked={anonymous}
+                  onChange={(e) => setAnonymous(e.target.checked)}
+                />
+                <span className="anon-toggle-label">Post anonymously</span>
+                <span className="label-hint">Your name won&apos;t be shown</span>
+              </label>
+            </div>
+          )}
+
           <button type="submit" className="btn btn-accent btn-lg" disabled={submitting}>
             {submitting ? 'Publishing...' : 'Publish Idea'}
           </button>
         </form>
+
+        {showAuthPrompt && (
+          <div className="auth-modal-overlay" onClick={() => setShowAuthPrompt(false)}>
+            <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
+              <h2>How would you like to post?</h2>
+              <p className="auth-modal-subtitle">Sign in to build your profile, or post anonymously.</p>
+              <div className="auth-modal-actions">
+                <Link href={`/login?redirect=/submit`} className="btn btn-accent">
+                  Sign in
+                </Link>
+                <Link href={`/register?redirect=/submit`} className="btn btn-outline">
+                  Create account
+                </Link>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => submitIdea(true)}
+                  disabled={submitting}
+                >
+                  {submitting ? 'Publishing...' : 'Post anonymously'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

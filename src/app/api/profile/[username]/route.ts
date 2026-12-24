@@ -1,3 +1,4 @@
+import { readTags } from '@/lib/tags';
 import { NextRequest, NextResponse } from 'next/server';
 import getDb from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -10,7 +11,7 @@ export async function GET(
   const db = getDb();
   const session = await getCurrentUser();
 
-  const user = db
+  const user = await db
     .prepare('SELECT id, username, bio, created_at FROM users WHERE username = ?')
     .get(username) as { id: number; username: string; bio: string; created_at: string } | undefined;
 
@@ -24,7 +25,7 @@ export async function GET(
   }
   queryParams.push(user.id);
 
-  const ideas = db
+  const ideas = await db
     .prepare(
       `
     SELECT
@@ -42,12 +43,12 @@ export async function GET(
     ${session ? 'LEFT JOIN votes uv ON uv.idea_id = i.id AND uv.user_id = ?' : ''}
     WHERE i.author_id = ?
     GROUP BY i.id
-    ORDER BY vote_count DESC
+    ORDER BY vote_count DESC, i.id ASC
   `,
     )
     .all(...queryParams) as Array<Record<string, unknown>>;
 
-  const implementations = db
+  const implementations = await db
     .prepare(
       `
     SELECT impl.id, impl.url, impl.description, impl.created_at,
@@ -64,7 +65,7 @@ export async function GET(
     user,
     ideas: ideas.map((idea) => ({
       ...idea,
-      tags: JSON.parse((idea.tags as string) || '[]'),
+      tags: readTags(idea.tags),
       user_voted: !!(idea.user_voted as number),
     })),
     implementations,

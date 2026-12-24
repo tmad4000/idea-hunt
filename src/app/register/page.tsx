@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -74,7 +73,7 @@ export default function RegisterPage() {
           </button>
         </form>
         <p className="auth-footer">
-          Already have an account? <Link href="/login">Sign in</Link>
+          Already have an account? <a href="/login">Sign in</a>
         </p>
       </div>
     </main>
