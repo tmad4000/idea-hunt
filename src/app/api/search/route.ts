@@ -1,3 +1,4 @@
+import { readTags } from '@/lib/tags';
 import { NextRequest, NextResponse } from 'next/server';
 import getDb from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ideas: ideas.map((idea) => ({
       ...idea,
-      tags: JSON.parse((idea.tags as string) || '[]'),
+      tags: readTags(idea.tags),
       user_voted: !!(idea.user_voted as number),
     })),
     query: q,

@@ -1,3 +1,4 @@
+import { normalizeTags, readTags } from '@/lib/tags';
 import { NextRequest, NextResponse } from 'next/server';
 import getDb from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ideas: ideas.map((idea) => ({
       ...idea,
-      tags: JSON.parse((idea.tags as string) || '[]'),
+      tags: readTags(idea.tags),
       user_voted: !!(idea.user_voted as number),
     })),
     total: total.count,
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
     const authorId = isAnon ? null : session!.userId;
     const result = await db
       .prepare('INSERT INTO ideas (title, description, tags, author_id, is_anonymous) VALUES (?, ?, ?, ?, ?)')
-      .run(title.trim(), description.trim(), JSON.stringify(tags || []), authorId, isAnon ? 1 : 0);
+      .run(title.trim(), description.trim(), JSON.stringify(normalizeTags(tags)), authorId, isAnon ? 1 : 0);
 
     return NextResponse.json({ id: result.lastInsertRowid }, { status: 201 });
   } catch (err) {
